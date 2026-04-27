@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador inteligente de flota de emulsión</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  padding: 20px;
+  color: #1e293b;
+}
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  background: white;
+  padding: 22px;
+  border-radius: 22px;
+  border: 4px solid #facc15;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  overflow: hidden;
+}
+
+h1, h2, h3 {
+  text-align: center;
+  color: #0f172a;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.tajo-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr;
+  gap: 14px;
+  margin-top: 14px;
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid #60a5fa;
+}
+
+label {
+  font-weight: bold;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+input, select {
+  width: 100%;
+  max-width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid #93c5fd;
+  margin-top: 5px;
+  font-size: 14px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+}
+
+button {
+  margin-top: 15px;
+  padding: 12px;
+  width: 100%;
+  background: linear-gradient(90deg, #2563eb, #ef4444);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: linear-gradient(90deg, #1d4ed8, #dc2626);
+}
+
+.resultado {
+  margin-top: 20px;
+  background: #ecfdf5;
+  padding: 18px;
+  border-radius: 15px;
+  border-left: 6px solid #22c55e;
+  overflow-x: auto;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.card {
+  background: white;
+  border: 2px solid #facc15;
+  border-radius: 14px;
+  padding: 12px;
+  text-align: center;
+}
+
+.card b {
+  font-size: 22px;
+}
+
+.riesgo-bajo {color:#16a34a;font-weight:bold;}
+.riesgo-medio {color:#ca8a04;font-weight:bold;}
+.riesgo-alto {color:#dc2626;font-weight:bold;}
+
+table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin-top: 18px;
+  background: white;
+  table-layout: auto;
+}
+
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 8px;
+  text-align: center;
+  font-size: 13px;
+  word-break: normal;
+}
+
+th {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.firma {
+  text-align: center;
+  margin-top: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media(max-width: 850px) {
+  .grid, .cards, .tajo-row {
+    grid-template-columns: 1fr;
+  }
+
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    padding: 16px;
+  }
+
+  .resultado {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 900px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Simulador inteligente de flota de emulsión</h1>
+
+<div class="grid">
+
+<div>
+<label>Modo de cálculo</label>
+<select id="modo">
+  <option>Disparo</option>
+  <option>Turno</option>
+  <option>Día</option>
+  <option>Semana</option>
+  <option>Mes</option>
+  <option>Año</option>
+</select>
+</div>
+
+<div>
+<label>Horas efectivas disponibles</label>
+<input type="number" id="horas" value="11">
+</div>
+
+<div>
+<label>Camiones disponibles en la mina</label>
+<input type="number" id="camionesDisponibles" value="5">
+</div>
+
+<div>
+<label>Disponibilidad planeada (%)</label>
+<input type="number" id="dispPlaneada" value="85">
+</div>
+
+<div>
+<label>Capacidad camión emulsión (kg)</label>
+<input type="number" id="capacidad" value="14000">
+</div>
+
+<div>
+<label>Rata descarga (kg/min)</label>
+<input type="number" id="rata" value="300">
+</div>
+
+<div>
+<label>Tiempo cargue en planta (min/viaje)</label>
+<input type="number" id="carguePlanta" value="20">
+</div>
+
+<div>
+<label>Movimiento entre barrenos (min)</label>
+<input type="number" id="movimiento" value="1">
+</div>
+
+<div>
+<label>Velocidad cargado (km/h)</label>
+<input type="number" id="velCargado" value="45">
+</div>
+
+<div>
+<label>Velocidad vacío (km/h)</label>
+<input type="number" id="velVacio" value="45">
+</div>
+
+<div>
+<label>Clima</label>
+<select id="clima">
+  <option>Seco</option>
+  <option>Lluvia leve</option>
+  <option>Lluvia fuerte</option>
+</select>
+</div>
+
+<div>
+<label>Estado de vía</label>
+<select id="estadoVia">
+  <option>Buena</option>
+  <option>Regular</option>
+  <option>Mala</option>
+</select>
+</div>
+
+<div>
+<label>% pozos tipo A</label>
+<input type="number" id="porcA" value="70">
+</div>
+
+<div>
+<label>Kg pozo tipo A</label>
+<input type="number" id="kgA" value="240">
+</div>
+
+<div>
+<label>% pozos tipo B</label>
+<input type="number" id="porcB" value="30">
+</div>
+
+<div>
+<label>Kg pozo tipo B</label>
+<input type="number" id="kgB" value="200">
+</div>
+
+</div>
+
+<h2>Tajos / Disparos programados</h2>
+
+<div id="tajosContainer"></div>
+
+<button onclick="agregarTajo()">Agregar tajo</button>
+<button onclick="calcular()">Calcular flota y probabilidad</button>
+
+<div class="resultado" id="resultado">
+Ingresa los tajos y presiona calcular.
+</div>
+
+<div class="firma">
+Plataforma inteligente para dimensionamiento de flota y simulación de operaciones de cargue
+</div>
+
+</div>
+
+<script>
+const datosTajos = {
+  "Oreganal": 10,
+  "Tajo 100": 8,
+  "Cuña Sur": 12,
+  "EWP": 9,
+  "Annex": 6,
+  "Tabaco": 14,
+  "Puente": 11,
+  "Otros": 10
+};
+
+function factorClima(clima) {
+  if (clima === "Seco") return 1;
+  if (clima === "Lluvia leve") return 0.9;
+  if (clima === "Lluvia fuerte") return 0.75;
+  return 1;
+}
+
+function factorEstadoVia(estadoVia) {
+  if (estadoVia === "Buena") return 1;
+  if (estadoVia === "Regular") return 0.9;
+  if (estadoVia === "Mala") return 0.8;
+  return 1;
+}
+
+function asignarCamionesInteligente(detalle, camionesDisponibles) {
+  const pesoPrioridad = {
+    "Alta": 1,
+    "Media": 2,
+    "Baja": 3
+  };
+
+  const tajosOrdenados = [...detalle].sort((a, b) => {
+    return pesoPrioridad[a.prioridad] - pesoPrioridad[b.prioridad];
+  });
+
+  let camionesRestantes = camionesDisponibles;
+  let asignacion = [];
+
+  tajosOrdenados.forEach(tajo => {
+    let asignados = 0;
+    let estado = "";
+
+    if (camionesRestantes >= tajo.camionesBase) {
+      asignados = tajo.camionesBase;
+      camionesRestantes -= asignados;
+      estado = "Cubierto";
+    } else if (camionesRestantes > 0) {
+      asignados = camionesRestantes;
+      camionesRestantes = 0;
+      estado = "Parcial";
+    } else {
+      asignados = 0;
+      estado = "Reprogramar";
+    }
+
+    asignacion.push({
+      tajo: tajo.tajo,
+      prioridad: tajo.prioridad,
+      requeridos: tajo.camionesBase,
+      asignados,
+      estado
+    });
+  });
+
+  return asignacion;
+}
+
+function agregarTajo(nombre="Oreganal", toneladas=150, pozos=0, prioridad="Alta") {
+  const div = document.createElement("div");
+  div.className = "tajo-row";
+
+  div.innerHTML = `
+    <div>
+      <label>Tajo</label>
+      <select class="tajo" onchange="actualizarDistanciaFila(this)">
+        <option>Oreganal</option>
+        <option>Tajo 100</option>
+        <option>Cuña Sur</option>
+        <option>EWP</option>
+        <option>Annex</option>
+        <option>Tabaco</option>
+        <option>Puente</option>
+        <option>Otros</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Emulsión requerida (ton)</label>
+      <input type="number" class="toneladas" value="${toneladas}">
+    </div>
+
+    <div>
+      <label>Pozos / barrenos</label>
+      <input type="number" class="pozos" value="${pozos}">
+    </div>
+
+    <div>
+      <label>Distancia km</label>
+      <input type="number" class="distancia" value="10">
+    </div>
+
+    <div>
+      <label>Prioridad</label>
+      <select class="prioridad">
+        <option>Alta</option>
+        <option>Media</option>
+        <option>Baja</option>
+      </select>
+    </div>
+  `;
+
+  document.getElementById("tajosContainer").appendChild(div);
+
+  div.querySelector(".tajo").value = nombre;
+  div.querySelector(".prioridad").value = prioridad;
+  div.querySelector(".distancia").value = datosTajos[nombre];
+}
+
+function actualizarDistanciaFila(select) {
+  const fila = select.closest(".tajo-row");
+  const tajo = select.value;
+  fila.querySelector(".distancia").value = datosTajos[tajo];
+}
+
+function aleatorioEntre(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+function simularMonteCarlo(totalTruckMinutes, horas, camionesDisponibles, dispMin, dispMax, iteraciones = 5000) {
+  const periodoMin = horas * 60;
+
+  let exitos = 0;
+  let fallos = 0;
+  let sumaDisponibilidad = 0;
+  let sumaTiempoSimulado = 0;
+  let flotasRequeridas = [];
+
+  for (let i = 0; i < iteraciones; i++) {
+    const disponibilidad = aleatorioEntre(dispMin, dispMax) / 100;
+
+    // Variación operativa aleatoria: tiempos entre -10% y +15%
+    const variacionTiempo = aleatorioEntre(0.90, 1.15);
+
+    const tiempoDemandaSimulado = totalTruckMinutes * variacionTiempo;
+    const capacidadDisponible = camionesDisponibles * periodoMin * disponibilidad;
+
+    const cumple = capacidadDisponible >= tiempoDemandaSimulado;
+    const flotaRequerida = Math.ceil(tiempoDemandaSimulado / (periodoMin * disponibilidad));
+
+    if (cumple) exitos++;
+    else fallos++;
+
+    sumaDisponibilidad += disponibilidad * 100;
+    sumaTiempoSimulado += tiempoDemandaSimulado;
+    flotasRequeridas.push(flotaRequerida);
+  }
+
+  flotasRequeridas.sort((a, b) => a - b);
+
+  return {
+    iteraciones,
+    exitos,
+    fallos,
+    probabilidadExito: (exitos / iteraciones) * 100,
+    disponibilidadPromedio: sumaDisponibilidad / iteraciones,
+    tiempoPromedioHoras: (sumaTiempoSimulado / iteraciones) / 60,
+    flotaP50: flotasRequeridas[Math.floor(iteraciones * 0.50)],
+    flotaP80: flotasRequeridas[Math.floor(iteraciones * 0.80)],
+    flotaP90: flotasRequeridas[Math.floor(iteraciones * 0.90)]
+  };
+}
+
+function dibujarGraficaSensibilidad(datos) {
+  setTimeout(() => {
+    const canvas = document.getElementById("graficaSensibilidad");
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width;
+    const height = canvas.height;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const padding = 45;
+    const chartWidth = width - padding * 2;
+    const chartHeight = height - padding * 2;
+
+    // Fondo
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+
+    // Ejes
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(padding, padding);
+    ctx.lineTo(padding, height - padding);
+    ctx.lineTo(width - padding, height - padding);
+    ctx.stroke();
+
+    // Líneas de referencia 60% y 80%
+    const y80 = height - padding - (80 / 100) * chartHeight;
+    const y60 = height - padding - (60 / 100) * chartHeight;
+
+    ctx.setLineDash([6, 6]);
+
+    ctx.strokeStyle = "#16a34a";
+    ctx.beginPath();
+    ctx.moveTo(padding, y80);
+    ctx.lineTo(width - padding, y80);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.moveTo(padding, y60);
+    ctx.lineTo(width - padding, y60);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // Texto de referencia
+    ctx.fillStyle = "#16a34a";
+    ctx.font = "12px Arial";
+    ctx.fillText("80% Cumple", padding + 5, y80 - 6);
+
+    ctx.fillStyle = "#dc2626";
+    ctx.fillText("60% Alto riesgo", padding + 5, y60 - 6);
+
+    // Curva
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+
+    datos.forEach((d, i) => {
+      const x = padding + (i / (datos.length - 1)) * chartWidth;
+      const y = height - padding - (d.prob / 100) * chartHeight;
+
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+
+    ctx.stroke();
+
+    // Puntos
+    datos.forEach((d, i) => {
+      const x = padding + (i / (datos.length - 1)) * chartWidth;
+      const y = height - padding - (d.prob / 100) * chartHeight;
+
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Etiquetas eje X
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "12px Arial";
+
+    datos.forEach((d, i) => {
+      if (i % 5 === 0 || i === datos.length - 1) {
+        const x = padding + (i / (datos.length - 1)) * chartWidth;
+        ctx.fillText(d.disp + "%", x - 10, height - padding + 20);
+      }
+    });
+
+    // Etiquetas eje Y
+    ctx.fillText("0%", 10, height - padding);
+    ctx.fillText("50%", 10, height - padding - chartHeight * 0.5);
+    ctx.fillText("100%", 5, padding + 5);
+
+    // Títulos de ejes
+    ctx.font = "13px Arial";
+    ctx.fillText("Disponibilidad", width / 2 - 40, height - 10);
+
+    ctx.save();
+    ctx.translate(15, height / 2 + 40);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Probabilidad de éxito", 0, 0);
+    ctx.restore();
+
+  }, 100);
+}
+
+function calcular() {
+  const modo = document.getElementById("modo").value;
+  const horas = Number(document.getElementById("horas").value);
+  const camionesDisponibles = Number(document.getElementById("camionesDisponibles").value);
+  const dispPlaneada = Number(document.getElementById("dispPlaneada").value);
+  const capacidad = Number(document.getElementById("capacidad").value);
+  const rata = Number(document.getElementById("rata").value);
+  const carguePlanta = Number(document.getElementById("carguePlanta").value);
+  const movimiento = Number(document.getElementById("movimiento").value);
+
+  const clima = document.getElementById("clima").value;
+  const estadoVia = document.getElementById("estadoVia").value;
+
+  const factorOperacion = factorClima(clima) * factorEstadoVia(estadoVia);
+
+  const velCargadoBase = Number(document.getElementById("velCargado").value);
+  const velVacioBase = Number(document.getElementById("velVacio").value);
+
+  const velCargado = velCargadoBase * factorOperacion;
+  const velVacio = velVacioBase * factorOperacion;
+
+  const porcA = Number(document.getElementById("porcA").value) / 100;
+  const kgA = Number(document.getElementById("kgA").value);
+  const porcB = Number(document.getElementById("porcB").value) / 100;
+  const kgB = Number(document.getElementById("kgB").value);
+
+  const kgPromedioPozo = (porcA * kgA) + (porcB * kgB);
+
+  const filas = document.querySelectorAll(".tajo-row");
+
+  let detalle = [];
+  let totalEmulsionKg = 0;
+  let totalViajes = 0;
+  let totalTruckMinutes = 0;
+  let totalCamionesBase = 0;
+
+  filas.forEach(fila => {
+    const tajo = fila.querySelector(".tajo").value;
+    const ton = Number(fila.querySelector(".toneladas").value);
+    let pozos = Number(fila.querySelector(".pozos").value);
+    const distancia = Number(fila.querySelector(".distancia").value);
+    const prioridad = fila.querySelector(".prioridad").value;
+
+    let emulsionKg = 0;
+
+    if (ton > 0) {
+      emulsionKg = ton * 1000;
+      pozos = Math.ceil(emulsionKg / kgPromedioPozo);
+    } else {
+      emulsionKg = pozos * kgPromedioPozo;
+    }
+
+    const viajes = Math.ceil(emulsionKg / capacidad);
+
+    const tiempoIda = (distancia / velCargado) * 60;
+    const tiempoVuelta = (distancia / velVacio) * 60;
+
+    const tiempoDescarga = emulsionKg / rata;
+    const tiempoMovimiento = Math.max(pozos - 1, 0) * movimiento;
+    const tiempoCargueTotal = viajes * carguePlanta;
+    const tiempoTrasladoTotal = viajes * (tiempoIda + tiempoVuelta);
+
+    const truckMinutes =
+      tiempoCargueTotal +
+      tiempoTrasladoTotal +
+      tiempoDescarga +
+      tiempoMovimiento;
+
+    const periodoMin = horas * 60;
+    const tiempoPorViajeHoras = (truckMinutes / viajes) / 60;
+
+const viajesMaximosPorCamion = Math.floor(horas / tiempoPorViajeHoras);
+
+const camionesBase = Math.max(1, Math.ceil(viajes / Math.max(1, viajesMaximosPorCamion)));
+    const viajesPorCamion = viajes / camionesBase;
+
+    totalEmulsionKg += emulsionKg;
+    totalViajes += viajes;
+    totalTruckMinutes += truckMinutes;
+    totalCamionesBase += camionesBase;
+
+ detalle.push({
+  tajo,
+  prioridad,
+  distancia,
+  pozos,
+  emulsionTon: emulsionKg / 1000,
+  viajes,
+  tiempoIda,
+  tiempoVuelta,
+  tiempoDescarga,
+  tiempoMovimiento,
+  tiempoCargueTotal,
+  tiempoTrasladoTotal,
+  tiempoHoras: truckMinutes / 60,
+  camionesBase,
+  viajesPorCamion,
+
+  tiempoCarguePorCamion: tiempoCargueTotal / camionesBase,
+  tiempoTrasladoPorCamion: tiempoTrasladoTotal / camionesBase,
+  tiempoDescargaPorCamion: tiempoDescarga / camionesBase,
+  tiempoMovimientoPorCamion: tiempoMovimiento / camionesBase,
+  tiempoTotalPorCamion: truckMinutes / camionesBase
+});
+  });
+
+  const camionesRecomendadosPlaneados = Math.ceil(totalCamionesBase / (dispPlaneada / 100));
+
+  const resultadoMonteCarlo = simularMonteCarlo(
+  totalTruckMinutes,
+  horas,
+  camionesDisponibles,
+  60,
+  Math.max(60, dispPlaneada),
+  5000
+);
+
+let probabilidadGlobal = resultadoMonteCarlo.probabilidadExito;
+
+  let riesgo = "Bajo";
+  let clase = "riesgo-bajo";
+
+  if (probabilidadGlobal < 80) {
+    riesgo = "Medio";
+    clase = "riesgo-medio";
+  }
+
+  if (probabilidadGlobal < 60) {
+    riesgo = "Alto";
+    clase = "riesgo-alto";
+  }
+
+  const pozosPorCamionFull = Math.floor(capacidad / kgPromedioPozo);
+  const tiempoDescargaCamionFull = capacidad / rata;
+  const tiempoMovimientoCamionFull = Math.max(pozosPorCamionFull - 1, 0) * movimiento;
+  const tiempoTotalDescargaCamion = tiempoDescargaCamionFull + tiempoMovimientoCamionFull;
+
+let tablaDetalle = `
+  <h3>Detalle por tajo</h3>
+  <table>
+    <tr>
+      <th>Tajo</th>
+      <th>Prioridad</th>
+      <th>Distancia km</th>
+      <th>Emulsión ton</th>
+      <th>Pozos estimados</th>
+      <th>Viajes</th>
+      <th>Ida cargado min/viaje</th>
+      <th>Retorno vacío min/viaje</th>
+      <th>Cargue planta total min</th>
+      <th>Traslado total min</th>
+      <th>Descarga total min</th>
+      <th>Movimiento barrenos min</th>
+      <th>Tiempo total h</th>
+      <th>Camiones requeridos</th>
+      <th>Viajes/camión</th>
+    </tr>
+`;
+
+detalle.forEach(d => {
+  tablaDetalle += `
+    <tr>
+      <td>${d.tajo}</td>
+      <td>${d.prioridad}</td>
+      <td>${d.distancia}</td>
+      <td>${d.emulsionTon.toFixed(2)}</td>
+      <td>${d.pozos}</td>
+      <td>${d.viajes}</td>
+      <td>${d.tiempoIda.toFixed(2)}</td>
+      <td>${d.tiempoVuelta.toFixed(2)}</td>
+      <td>${d.tiempoCargueTotal.toFixed(2)}</td>
+      <td>${d.tiempoTrasladoTotal.toFixed(2)}</td>
+      <td>${d.tiempoDescarga.toFixed(2)}</td>
+      <td>${d.tiempoMovimiento.toFixed(2)}</td>
+      <td>${d.tiempoHoras.toFixed(2)}</td>
+      <td>${d.camionesBase}</td>
+      <td>${d.viajesPorCamion.toFixed(2)}</td>
+    </tr>
+  `;
+});
+
+tablaDetalle += `</table>`;
+
+let tablaTiempoCamion = `
+  <h3>Tiempo estimado por 1 camión</h3>
+  <table>
+    <tr>
+      <th>Tajo</th>
+      <th>Camiones requeridos</th>
+      <th>Viajes por camión</th>
+      <th>Cargue planta por camión min</th>
+      <th>Traslado por camión min</th>
+      <th>Descarga por camión min</th>
+      <th>Movimiento por camión min</th>
+      <th>Tiempo total por camión min</th>
+      <th>Tiempo total por camión h</th>
+    </tr>
+`;
+
+detalle.forEach(d => {
+  tablaTiempoCamion += `
+    <tr>
+      <td>${d.tajo}</td>
+      <td>${d.camionesBase}</td>
+      <td>${d.viajesPorCamion.toFixed(2)}</td>
+      <td>${d.tiempoCarguePorCamion.toFixed(2)}</td>
+      <td>${d.tiempoTrasladoPorCamion.toFixed(2)}</td>
+      <td>${d.tiempoDescargaPorCamion.toFixed(2)}</td>
+      <td>${d.tiempoMovimientoPorCamion.toFixed(2)}</td>
+      <td>${d.tiempoTotalPorCamion.toFixed(2)}</td>
+      <td>${(d.tiempoTotalPorCamion / 60).toFixed(2)}</td>
+    </tr>
+  `;
+});
+
+tablaTiempoCamion += `</table>`;
+
+let tablaMonteCarlo = `
+  <h3>Simulación Monte Carlo</h3>
+  <table>
+    <tr>
+      <th>Iteraciones</th>
+      <th>Escenarios exitosos</th>
+      <th>Escenarios fallidos</th>
+      <th>Probabilidad simulada</th>
+      <th>Disponibilidad promedio</th>
+      <th>Tiempo promedio simulado h</th>
+      <th>Flota P50</th>
+      <th>Flota P80</th>
+      <th>Flota P90</th>
+    </tr>
+    <tr>
+      <td>${resultadoMonteCarlo.iteraciones}</td>
+      <td>${resultadoMonteCarlo.exitos}</td>
+      <td>${resultadoMonteCarlo.fallos}</td>
+      <td>${resultadoMonteCarlo.probabilidadExito.toFixed(1)}%</td>
+      <td>${resultadoMonteCarlo.disponibilidadPromedio.toFixed(1)}%</td>
+      <td>${resultadoMonteCarlo.tiempoPromedioHoras.toFixed(2)}</td>
+      <td>${resultadoMonteCarlo.flotaP50}</td>
+      <td>${resultadoMonteCarlo.flotaP80}</td>
+      <td>${resultadoMonteCarlo.flotaP90}</td>
+    </tr>
+  </table>
+`;
+
+  const asignacionInteligente = asignarCamionesInteligente(detalle, camionesDisponibles);
+
+  let tablaAsignacion = `
+    <h3>Asignación inteligente de camiones</h3>
+    <table>
+      <tr>
+        <th>Tajo</th>
+        <th>Prioridad</th>
+        <th>Camiones requeridos</th>
+        <th>Camiones asignados</th>
+        <th>Estado</th>
+      </tr>
+  `;
+
+  asignacionInteligente.forEach(a => {
+    tablaAsignacion += `
+      <tr>
+        <td>${a.tajo}</td>
+        <td>${a.prioridad}</td>
+        <td>${a.requeridos}</td>
+        <td>${a.asignados}</td>
+        <td>${a.estado}</td>
+      </tr>
+    `;
+  });
+
+  tablaAsignacion += `</table>`;
+
+  let datosGraficaSensibilidad = [];
+
+  let tablaSensibilidad = `
+    <h3>Sensibilidad de disponibilidad 60% - 85%</h3>
+    <table>
+      <tr>
+        <th>Disponibilidad</th>
+        <th>Flota recomendada</th>
+        <th>Probabilidad con ${camionesDisponibles} camiones</th>
+        <th>Resultado</th>
+      </tr>
+  `;
+
+  for (let disp = 60; disp <= 85; disp++) {
+    const flotaRecomendada = Math.ceil(totalCamionesBase / (disp / 100));
+    const resultadoMC = simularMonteCarlo(
+  totalTruckMinutes,
+  horas,
+  camionesDisponibles,
+  disp,
+  disp,
+  1000
+);
+
+const prob = resultadoMC.probabilidadExito;
+
+datosGraficaSensibilidad.push({
+  disp: disp,
+  prob: prob
+});
+
+    let resultado = "Cumple";
+    if (prob < 80) resultado = "Cumple con riesgo";
+    if (prob < 60) resultado = "No cumple";
+
+    tablaSensibilidad += `
+      <tr>
+        <td>${disp}%</td>
+        <td>${flotaRecomendada}</td>
+        <td>${prob.toFixed(1)}%</td>
+        <td>${resultado}</td>
+      </tr>
+    `;
+  }
+
+  tablaSensibilidad += `</table>`;
+
+  tablaSensibilidad += `
+  <h3>Curva de riesgo por disponibilidad</h3>
+  <canvas id="graficaSensibilidad" width="1000" height="420" style="width:100%; max-width:100%; background:white; border:1px solid #cbd5e1; border-radius:14px; margin-top:15px;"></canvas>
+`;
+
+  let mensajeFlota = "";
+
+  if (totalCamionesBase <= camionesDisponibles) {
+    mensajeFlota = "La flota actual alcanza para cubrir la demanda base del periodo.";
+  } else {
+    mensajeFlota = "La demanda supera la flota disponible. Se requiere priorizar tajos, ampliar tiempo operativo o reprogramar cargas.";
+  }
+
+  document.getElementById("resultado").innerHTML = `
+    <h2>Resultado global - ${modo}</h2>
+
+    <div class="cards">
+      <div class="card">
+        <span>Emulsión total</span><br>
+        <b>${(totalEmulsionKg / 1000).toFixed(2)} ton</b>
+      </div>
+
+      <div class="card">
+        <span>Viajes totales</span><br>
+        <b>${totalViajes}</b>
+      </div>
+
+      <div class="card">
+        <span>Camiones requeridos</span><br>
+        <b>${totalCamionesBase}</b>
+      </div>
+
+      <div class="card">
+        <span>Probabilidad éxito</span><br>
+        <b>${probabilidadGlobal.toFixed(1)}%</b>
+      </div>
+    </div>
+
+    <hr>
+
+    <p><b>Camiones disponibles en mina:</b> ${camionesDisponibles}</p>
+    <p><b>Camiones recomendados con disponibilidad planeada ${dispPlaneada}%:</b> ${camionesRecomendadosPlaneados}</p>
+    <p><b>Clima:</b> ${clima}</p>
+    <p><b>Estado de vía:</b> ${estadoVia}</p>
+    <p><b>Factor operativo aplicado a velocidades:</b> ${(factorOperacion * 100).toFixed(1)}%</p>
+    <p><b>Velocidad cargado ajustada:</b> ${velCargado.toFixed(2)} km/h</p>
+    <p><b>Velocidad vacío ajustada:</b> ${velVacio.toFixed(2)} km/h</p>
+    <p><b>Riesgo operativo:</b> <span class="${clase}">${riesgo}</span></p>
+    <p><b>Conclusión:</b> ${mensajeFlota}</p>
+
+    <hr>
+
+    <h3>Tiempo de descarga de un camión completo</h3>
+    <p><b>Capacidad camión:</b> ${capacidad.toLocaleString()} kg</p>
+    <p><b>Kg promedio por barreno:</b> ${kgPromedioPozo.toFixed(2)} kg</p>
+    <p><b>Pozos aproximados por camión completo:</b> ${pozosPorCamionFull}</p>
+    <p><b>Tiempo descarga por rata:</b> ${tiempoDescargaCamionFull.toFixed(2)} min</p>
+    <p><b>Tiempo movimiento entre barrenos:</b> ${tiempoMovimientoCamionFull.toFixed(2)} min</p>
+    <p><b>Tiempo total descarga camión completo:</b> ${tiempoTotalDescargaCamion.toFixed(2)} min / ${(tiempoTotalDescargaCamion/60).toFixed(2)} horas</p>
+
+    ${tablaDetalle}
+    ${tablaTiempoCamion}
+    ${tablaMonteCarlo}
+    ${tablaAsignacion}
+    ${tablaSensibilidad}
+  `;
+
+  dibujarGraficaSensibilidad(datosGraficaSensibilidad);
+}
+
+agregarTajo("Oreganal", 150, 0, "Alta");
+</script>
+
+</body>
+</html>
